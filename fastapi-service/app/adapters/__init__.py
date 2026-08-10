@@ -8,6 +8,8 @@ from app.adapters.local_task_queue import LocalHttpTaskQueueAdapter
 from app.adapters.gemini_analysis import GeminiAnalysisAdapter
 from app.adapters.shared_closet_search import SharedClosetSearchAdapter
 from app.adapters.image_generation_stub import ImageGenerationStub
+from app.adapters.firestore_wallet_repo import FirestoreWalletRepository
+from app.adapters.in_memory_wallet_repo import InMemoryWalletRepository
 
 __all__ = [
     "FirestoreClosetRepository",
@@ -20,4 +22,6 @@ __all__ = [
     "GeminiAnalysisAdapter",
     "SharedClosetSearchAdapter",
     "ImageGenerationStub",
+    "FirestoreWalletRepository",
+    "InMemoryWalletRepository",
 ]

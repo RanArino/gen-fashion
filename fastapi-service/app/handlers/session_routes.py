@@ -27,6 +27,7 @@ from app.domain.styling import (
     StyleSessionNotFound,
     UserPreference,
 )
+from app.domain.billing import InsufficientCoinBalance
 from app.domain.styling.exceptions import DailyGenerationLimitExceeded
 from app.ports import ImageStoragePort, StylingRepositoryPort
 from app.use_cases.styling import (
@@ -291,6 +292,11 @@ async def select_candidates(
         raise HTTPException(status_code=status_code, detail=message) from exc
     except DailyGenerationLimitExceeded as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except InsufficientCoinBalance as exc:
+        # 402, not 429: buying coins resolves this refusal and does nothing for
+        # the daily cap, so the client must be able to tell them apart without
+        # parsing message text (req-phase03.md 5.1, MV-3).
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
     except AgentRunStartFailed as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {
@@ -324,6 +330,11 @@ async def select_source(
         raise HTTPException(status_code=status_code, detail=message) from exc
     except DailyGenerationLimitExceeded as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except InsufficientCoinBalance as exc:
+        # 402, not 429: buying coins resolves this refusal and does nothing for
+        # the daily cap, so the client must be able to tell them apart without
+        # parsing message text (req-phase03.md 5.1, MV-3).
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
     except AgentRunStartFailed as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {
@@ -356,6 +367,11 @@ async def assist_session(
         raise HTTPException(status_code=status_code, detail=message) from exc
     except DailyGenerationLimitExceeded as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except InsufficientCoinBalance as exc:
+        # 402, not 429: buying coins resolves this refusal and does nothing for
+        # the daily cap, so the client must be able to tell them apart without
+        # parsing message text (req-phase03.md 5.1, MV-3).
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
     except AgentRunStartFailed as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {

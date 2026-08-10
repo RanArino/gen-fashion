@@ -21,6 +21,7 @@ from app.domain.styling import (
     StyleSessionNotFound,
     StyleSessionState,
 )
+from app.domain.billing import InsufficientCoinBalance
 from app.domain.styling.exceptions import DailyGenerationLimitExceeded
 from app.main import app
 
@@ -73,6 +74,20 @@ class DailyLimitSelectCandidatesRouteUseCase:
     async def execute(self, user_id, session_id, selected_item_ids):
         raise DailyGenerationLimitExceeded(
             "Daily generation limit of 5 reached. Limit resets at midnight UTC."
+        )
+
+
+class NoCoinsSelectCandidatesRouteUseCase:
+    async def execute(self, user_id, session_id, selected_item_ids):
+        raise InsufficientCoinBalance(
+            "Insufficient coin balance: 0 available, 1 required."
+        )
+
+
+class NoCoinsAssistRouteUseCase:
+    async def execute(self, **kwargs):
+        raise InsufficientCoinBalance(
+            "Insufficient coin balance: 0 available, 1 required."
         )
 
 
@@ -623,3 +638,69 @@ def test_user_preference_request_carries_language_to_domain():
     assert preference.language == "en"
     assert preference.color_preference == "blue"
     assert preference.gender == "female"
+
+
+def test_select_candidates_returns_402_when_the_wallet_is_empty():
+    # MV-3. The status must differ from the daily cap's 429: buying coins
+    # fixes this refusal and does nothing for that one, so a client that
+    # collapsed them would offer a purchase that resolves nothing.
+    reset_overrides()
+    session_id = str(uuid4())
+    app.dependency_overrides[verify_firebase_token] = lambda: "user-123"
+    app.dependency_overrides[get_select_candidates_use_case] = (
+        lambda: NoCoinsSelectCandidatesRouteUseCase()
+    )
+    response = TestClient(app).post(
+        f"/sessions/{session_id}/select",
+        json={"selectedItemIds": ["item-1"]},
+    )
+
+    assert response.status_code == 402
+    assert response.json()["detail"] == (
+        "Insufficient coin balance: 0 available, 1 required."
+    )
+    reset_overrides()
+
+
+def test_assist_returns_402_when_the_wallet_is_empty():
+    reset_overrides()
+    session_id = str(uuid4())
+    app.dependency_overrides[verify_firebase_token] = lambda: "user-123"
+    app.dependency_overrides[get_assist_session_use_case] = (
+        lambda: NoCoinsAssistRouteUseCase()
+    )
+    response = TestClient(app).post(
+        f"/sessions/{session_id}/assist",
+        json={"anchorItemIds": ["item-1"], "userPreference": {}},
+    )
+
+    assert response.status_code == 402
+    reset_overrides()
+
+
+def test_the_two_refusals_do_not_share_a_status_code():
+    # Stated as its own assertion so that collapsing them later fails here,
+    # with a message naming the reason, rather than only in a client test.
+    reset_overrides()
+    session_id = str(uuid4())
+    app.dependency_overrides[verify_firebase_token] = lambda: "user-123"
+    client = TestClient(app)
+
+    app.dependency_overrides[get_select_candidates_use_case] = (
+        lambda: NoCoinsSelectCandidatesRouteUseCase()
+    )
+    no_coins = client.post(
+        f"/sessions/{session_id}/select", json={"selectedItemIds": ["item-1"]}
+    ).status_code
+
+    app.dependency_overrides[get_select_candidates_use_case] = (
+        lambda: DailyLimitSelectCandidatesRouteUseCase()
+    )
+    capped = client.post(
+        f"/sessions/{session_id}/select", json={"selectedItemIds": ["item-1"]}
+    ).status_code
+
+    assert no_coins == 402
+    assert capped == 429
+    assert no_coins != capped
+    reset_overrides()

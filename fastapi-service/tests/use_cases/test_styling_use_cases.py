@@ -2,6 +2,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.adapters.in_memory_wallet_repo import InMemoryWalletRepository
 from app.config import Settings
 from app.domain.closet import ClothingItem, ClothingItemId, ClothingItemStatus
 from app.domain.styling import (
@@ -436,7 +437,7 @@ async def test_select_candidates_persists_explicit_selection_and_triggers_genera
     await repo.create(session)
     agent_run = FakeAgentRun()
 
-    await SelectCandidatesUseCase(repo, agent_run).execute(
+    await SelectCandidatesUseCase(repo, agent_run, InMemoryWalletRepository()).execute(
         "user-123", str(session_id), ["item-1"]
     )
 
@@ -462,6 +463,7 @@ async def test_select_candidates_rejects_when_daily_generation_limit_reached():
     use_case = SelectCandidatesUseCase(
         repo,
         FakeAgentRun(),
+        InMemoryWalletRepository(),
         Settings(max_daily_generations_per_user=5),
     )
 
@@ -488,6 +490,7 @@ async def test_select_candidates_allows_when_under_daily_generation_limit():
     await SelectCandidatesUseCase(
         repo,
         agent_run,
+        InMemoryWalletRepository(),
         Settings(max_daily_generations_per_user=5),
     ).execute("user-123", str(session_id), ["item-1"])
 
@@ -514,6 +517,7 @@ async def test_select_candidates_skips_count_when_daily_generation_limit_unlimit
     await SelectCandidatesUseCase(
         repo,
         agent_run,
+        InMemoryWalletRepository(),
         Settings(max_daily_generations_per_user=0),
     ).execute("user-123", str(session_id), ["item-1"])
 
@@ -536,9 +540,9 @@ async def test_select_candidates_rejects_error_session_with_user_facing_message(
     )
 
     with pytest.raises(ValueError) as exc_info:
-        await SelectCandidatesUseCase(repo, FakeAgentRun()).execute(
-            "user-123", str(session_id), ["item-1"]
-        )
+        await SelectCandidatesUseCase(
+            repo, FakeAgentRun(), InMemoryWalletRepository()
+        ).execute("user-123", str(session_id), ["item-1"])
 
     assert str(exc_info.value) == (
         "This session failed before generation could start. "
@@ -559,7 +563,7 @@ async def test_select_candidates_rejects_empty_or_unknown_selection():
             proposed_candidates=[{"item_id": "item-1"}],
         )
     )
-    use_case = SelectCandidatesUseCase(repo, FakeAgentRun())
+    use_case = SelectCandidatesUseCase(repo, FakeAgentRun(), InMemoryWalletRepository())
 
     with pytest.raises(ValueError, match="At least one"):
         await use_case.execute("user-123", str(session_id), [])

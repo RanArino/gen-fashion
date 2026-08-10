@@ -9,6 +9,7 @@ from app.adapters import (
     GeminiAnalysisAdapter,
     SharedClosetSearchAdapter,
     ImageGenerationStub,
+    FirestoreWalletRepository,
 )
 from app.config import get_settings
 from app.ports import (
@@ -22,6 +23,7 @@ from app.ports import (
     GeminiAnalysisPort,
     AgentRunPort,
     SharedClosetGalleryPort,
+    WalletRepositoryPort,
 )
 from app.use_cases.closet import (
     DeleteClosetItemUseCase,
@@ -47,6 +49,10 @@ def get_closet_repository() -> ClosetRepositoryPort:
 
 def get_styling_repository() -> StylingRepositoryPort:
     return FirestoreStylingRepository()
+
+
+def get_wallet_repository() -> WalletRepositoryPort:
+    return FirestoreWalletRepository()
 
 
 def get_embedding_search() -> EmbeddingSearchPort:
@@ -150,7 +156,9 @@ def get_assist_session_use_case() -> AssistSessionUseCase:
 
 
 def get_select_candidates_use_case() -> SelectCandidatesUseCase:
-    return SelectCandidatesUseCase(get_styling_repository(), get_agent_run(), get_settings())
+    return SelectCandidatesUseCase(
+        get_styling_repository(), get_agent_run(), get_wallet_repository(), get_settings()
+    )
 
 
 def get_shared_closet_gallery_use_case() -> SharedClosetGalleryUseCase:
