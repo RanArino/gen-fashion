@@ -6,7 +6,30 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     max_closet_images_per_user: int = 20
+
+    # A runaway and abuse bound, NOT a free-tier cap (req-phase03.md §5.1,
+    # MV-6). Once generation is debited from the coin wallet this applies to
+    # paid runs too. Its job is to bound the damage from a bug, an automation
+    # loop, or a stolen account -- cases where a balance check catches nothing,
+    # because in all three the coins are genuinely present.
     max_daily_generations_per_user: int = 5
+
+    # Coin cost tiers, priced by marginal cost class: image generation >>
+    # image analysis >> metadata operations (req-phase03.md §5.1, MV-5).
+    # Declared here as one table so no call site carries a price literal.
+    # Only generation is priced above zero in this milestone; the other two
+    # exist so that pricing them later is a config change rather than a hunt
+    # for the places that should have charged.
+    coin_cost_generation: int = 1
+    coin_cost_analysis: int = 0
+    coin_cost_metadata: int = 0
+
+    # One-time grant for a new account, sized at four generations (ADL-048).
+    # Four is the number of completed coordinate images the free magazine
+    # composes from (§9.1), so a fully-spent grant yields exactly one issue's
+    # material. Issued through the ledger like any other credit -- there is no
+    # recurring drip of any kind.
+    signup_grant_coins: int = 4
 
     google_cloud_project: str | None = None
     firebase_project_id: str | None = None

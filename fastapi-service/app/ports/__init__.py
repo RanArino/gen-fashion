@@ -8,6 +8,7 @@ from app.ports.image_generation import ImageGenerationPort
 from app.ports.gemini_analysis import ClothingAnalysisResult, GeminiAnalysisPort
 from app.ports.agent_run import AgentRunPort, AgentRunRequest
 from app.ports.shared_closet_gallery import SharedClosetGalleryPort
+from app.ports.wallet_repository import WalletRepositoryPort
 
 __all__ = [
     "ClosetRepositoryPort",
@@ -22,4 +23,5 @@ __all__ = [
     "AgentRunPort",
     "AgentRunRequest",
     "SharedClosetGalleryPort",
+    "WalletRepositoryPort",
 ]
