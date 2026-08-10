@@ -10,10 +10,11 @@
 
 | | |
 |---|---|
-| **Being implemented now** | **MV** — coin wallet, ledger, debit gate. [ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md), Milestone A next. Unblocked, backend + small Flutter surface. |
-| **Done** | **MR** (6/7 rows; MR-3's UI unverified at the click level). **MX Milestone A** (MX-1/3/4 — `android/` and `ios/` exist, no native build ever run). |
+| **Nothing is being implemented right now** | Every unblocked milestone above the cut line is done. The next one, **MW**, needs MY-0 and MX — both waiting on the developer. |
+| **Done** | **MV** — all 9 rows ([ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md)); coins are charged, but **not verified against a running stack** — see the plan's Outcomes. **MR** (6/7 rows; MR-3's UI unverified at the click level). **MX Milestone A** (MX-1/3/4; no native build ever run). |
 | **Waiting on the developer, not on code** | **MY-0** — Apple/Google/RevenueCat account registration. Approval waits run days to weeks. **[Runbook](runbooks/my0-external-account-provisioning.md).** Also: Android SDK + Xcode install (blocks MX-5/6), and the Firebase console registration for MX-2. |
-| **Blocked by the above** | MW (needs MV + MX + MY-0), MY (needs MX + MY-0 + NE). |
+| **Blocked by the above** | MW (needs MX + MY-0; MV is now satisfied), MY (needs MX + MY-0 + NE). |
+| **Next unblocked work if you want implementation to continue** | **NE** (account deletion, priority 5, no dependencies) is the only remaining milestone above the cut line that nothing external blocks. It is also a store-review blocker. |
 | **Schedule risk** | Play requires 12 testers × 14 consecutive days of closed testing before **production** release. Internal-track distribution — what MY-4 actually asks for — is exempt. Which one the deadline means is an open product decision; see the runbook §3–4. |
 
 ---
@@ -51,7 +52,7 @@ in a coherent state. **Priority** is the fixed work order from `req-phase03.md`
 | 1 | **MY-0** | External account provisioning (part of MY) | — | 0 (no code) | ❌ Not yet implemented |
 | 2 | **MR** | Intent Tag Vocabulary, Capture & Ranking Read Path | — | 1 | 🟡 In progress (6 of 7 rows ✅; MR-3's browser-level UI verification remains open) |
 | 3 | **MX** | Mobile Platform Bootstrap (Android/iOS) | — | 1–2 (bootstrap, then device parity fixes) | 🟡 In progress (Milestone A done: MX-1/3/4 ✅; MX-2 blocked on Firebase console, MX-5/6 blocked on host toolchain) |
-| 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1–2 (domain+ledger, then gate wiring) | 🟡 **In progress — active work** ([ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md)) |
+| 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1 (all three milestones in one plan) | ✅ Implemented (9/9 rows; not yet exercised against a running stack) |
 | 4 | **MW** | RevenueCat IAP & Server-Verified Grant Webhook | MV, MX, MY-0 | 1–2 (webhook+ledger, then client paywall) | ❌ Not yet implemented |
 | 5 | **NE** | Account Deletion & Data Retention | — | 1 | ❌ Not yet implemented |
 | 6 | **MY** | Store Readiness & Internal-Track Distribution | MX, MY-0, NE | 1 | ❌ Not yet implemented |
@@ -107,9 +108,10 @@ flowchart LR
   MZ["MZ eBay アダプタ"]
 
   classDef wip fill:#fff3cd,stroke:#f9a825,color:#795548;
+  classDef done fill:#e8f5e9,stroke:#43a047,color:#1b5e20;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class MR,MX,MV wip;
+  class MR,MX wip; class MV done;
   class MS,MU,MW,MY,MY0,NA,NE todo;
   class MT,MU4,MZ,NB,NC,ND cut;
 ```
@@ -212,15 +214,15 @@ cut line.
 
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| MV-1 | `CoinWallet` + `CoinTransaction` ledger | 🟡 In progress | New bounded context `fastapi-service/app/domain/billing/`. Balance is **derived from the append-only ledger**, not an independently-mutable number. | §5.1, ADL-041 |
-| MV-2 | Idempotent credit/debit | 🟡 In progress | `credit(ref_id, …)` / `debit(ref_id, …)` / `balance()`. Replaying a `ref_id` is a no-op returning the original result. Concurrent debit test. | §5.1 |
-| MV-3 | Insufficient-balance error | 🟡 In progress | Distinct domain error mapped to an HTTP status the client turns into a purchase prompt (mirroring the existing `DailyGenerationLimitExceeded` → 429 pattern). **Must be distinguishable from the daily cap refusal** — offering a purchase that does not resolve the refusal is worse than refusing plainly. | §5.1 |
-| MV-4 | Debit gate in `SelectCandidatesUseCase` | 🟡 In progress | Debit commits inside `fastapi-service/app/use_cases/styling/select_candidates.py` — after the `PROPOSING` check, selection validation, and `enforce_daily_generation_limit`, immediately before `agent_run.start_session_run` — keyed `ref_id = session_id`. **The existing `except` branch that calls `session.mark_error()` also writes a compensating credit** keyed `"{session_id}:refund"`. Tests: a session that fails validation is never charged; a dispatch failure leaves a debit and its compensating credit and a net-zero balance change; a replayed request leaves exactly one debit. | §5.1, ADL-041 |
-| MV-5 | Cost tier table | 🟡 In progress | One configuration table pricing actions by marginal cost class (generation ≫ analysis ≫ metadata). No literals scattered across call sites. | §5.1 |
-| MV-6 | Runaway/abuse cap committed | 🟡 In progress | Commit `max_daily_generations_per_user = 5` (already changed in the working tree, uncommitted). **Re-framed:** this is not a free-tier cap — once generation is debited it applies to paid runs too. Its job is bounding a bug, an automation loop, or a stolen account, where the coins are genuinely present and a balance check catches nothing. Free-by-design paths (MT, NA) still need their own separate caps. | §5.1 |
-| MV-9 | One-time signup grant | 🟡 In progress | New account receives a grant **sized at four generations**, written through the ledger as an ordinary credit keyed `ref_id = "signup:{user_id}"`. Four = the number of styles the free magazine composes from, so a fully-spent grant yields exactly one issue's material. Replaying the key credits nothing. **No recurring drip of any kind.** Without this row, a new user's first interaction is a paywall, contradicting §6.1's "paywall at the point of refusal". | §5.1, ADL-048 |
-| MV-7 | Cached balance as derived state | 🟡 In progress | A display balance document maintained for reads, treated as derived; the ledger wins on any disagreement, with a test proving it. | §5.1, ADL-041 |
-| MV-8 | No free bypass path | 🟡 In progress | Audit + test that every paid action routes through the debit gate — no remaining free generation or analysis entry point. **MV-9 is not an exception to this:** the signup grant is a ledger credit, so a granted generation is still debited and still auditable. What is prohibited is a code path that consumes without a ledger entry. | §5.1 |
+| MV-1 | `CoinWallet` + `CoinTransaction` ledger| ✅ Implemented | New bounded context `fastapi-service/app/domain/billing/`. Balance is **derived from the append-only ledger**, not an independently-mutable number. | §5.1, ADL-041|
+| MV-2 | Idempotent credit/debit| ✅ Implemented | `credit(ref_id, …)` / `debit(ref_id, …)` / `balance()`. The ledger row's document ID **is** the `ref_id`, so replay-is-a-no-op is a storage property, not a read-then-write check that would race. Covered by concurrent-debit and concurrent-replay tests. | §5.1|
+| MV-3 | Insufficient-balance error| ✅ Implemented | `InsufficientCoinBalance` → **HTTP 402** at all three routes that map the daily cap to 429. A test asserts the two codes differ, so collapsing them later fails here. | §5.1|
+| MV-4 | Debit gate in `SelectCandidatesUseCase`| ✅ Implemented | Debit commits in `select_candidates.py` keyed `ref_id = session_id`, after every check that can refuse and before dispatch; the existing `except` arm also writes the compensating credit keyed `{session_id}:refund`. A refund failure logs rather than raising — the dispatch error is what tells the user their session failed. | §5.1, ADL-041|
+| MV-5 | Cost tier table| ✅ Implemented | `coin_cost_generation` / `_analysis` / `_metadata` on `Settings`. Only generation is priced above zero this milestone. | §5.1|
+| MV-6 | Runaway/abuse cap committed| ✅ Implemented | **Needed no code** — `0c3ce6e` already set it to 5, contrary to what this row previously claimed. What landed is the re-framing §5.1 asks for, in the config comment: bounds runaway/abuse, applies to paid runs too, not a free-tier cap. | §5.1|
+| MV-9 | One-time signup grant| ✅ Implemented | Four generations' worth, keyed `signup:{user_id}`. **Issued lazily on first wallet touch** — there is no server-side signup event in this codebase — which also covers accounts predating this milestone, with no backfill. | §5.1, ADL-048|
+| MV-7 | Cached balance as derived state| ✅ Implemented | Cached balance on `wallets/{uid}`, written only inside the transaction that appends a row. `recomputed_balance()` re-sums the ledger and wins on disagreement; a test corrupts the cache and asserts that. | §5.1, ADL-041|
+| MV-8 | No free bypass path| ✅ Implemented | **Audit found no bypass to close.** `AgentRunRequest.phase` decides whether an image is generated; of three dispatch sites only `select_candidates.py` passes `generate`, and it is gated. `test_no_free_generation_path.py` pins that set by parsing the source, so a fourth site fails the suite. | §5.1|
 
 **Exit criteria:** A new account starts with a four-generation grant; the wallet is debited exactly once per approved generation; a dispatch failure nets to zero through a compensating credit; a debit below zero is rejected with an error distinct from the daily cap; and the reported balance matches the ledger.
 

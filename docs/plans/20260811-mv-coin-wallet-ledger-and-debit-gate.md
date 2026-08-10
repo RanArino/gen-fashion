@@ -52,16 +52,21 @@ Tracker: `docs/feature-matrix-phase03.md` rows **MV-1 … MV-9**.
 ## Progress
 
 
-- [ ] Milestone A — The `billing/` bounded context: wallet aggregate,
-      append-only ledger, idempotent credit/debit, insufficient-balance error,
-      cost tier table, Firestore adapter. Backend only, no caller yet. Not
-      started.
-- [ ] Milestone B — Wire it up: debit gate in `SelectCandidatesUseCase` with a
-      compensating credit, lazy signup grant, HTTP status mapping, and the
-      no-free-bypass audit. Not started.
-- [ ] Milestone C — Flutter: show the balance, and render the out-of-coins
-      refusal distinctly from the daily-cap refusal, in both ja and en. Not
-      started.
+- [x] Milestone A — The `billing/` bounded context. 2026-08-11. `app/domain/
+      billing/`, `WalletRepositoryPort`, a Firestore adapter and an in-memory
+      one, and the cost tiers on `Settings`. Nothing called it yet, so app
+      behavior was unchanged at this point. 40 new tests; suite 164 passed,
+      1 skipped (from 124 passed, 1 skipped).
+- [x] Milestone B — Debit gate wired. 2026-08-11. Charge in
+      `SelectCandidatesUseCase.execute` keyed `session_id`, compensating credit
+      in the existing `except` arm keyed `{session_id}:refund`, lazy signup
+      grant, 402 at all three routes that already map 429, and the MV-8 audit
+      test. Suite 183 passed, 1 skipped.
+- [x] Milestone C — `GET /wallet` plus the Flutter surface. 2026-08-11. Balance
+      in the app bar, `InsufficientCoinsException` from a 402, and distinct ja/en
+      refusal text. Backend 187 passed, 1 skipped; Flutter analyze clean and 82
+      passed (from 75). **No purchase button, by design** -- there is nothing to
+      buy until MW.
 
 
 ## Surprises & Discoveries
@@ -158,7 +163,42 @@ Tracker: `docs/feature-matrix-phase03.md` rows **MV-1 … MV-9**.
 ## Outcomes & Retrospective
 
 
-Not started.
+All three milestones landed on 2026-08-11. A new account is granted four
+generations on first contact, a coordinate costs one coin, a dispatch failure
+nets to zero, an empty wallet is refused with 402 while the daily cap keeps its
+429, and the balance shows in the app bar.
+
+**What the plan got wrong, and what it cost.** Two things. The route was
+specified as `/api/wallet`, which contradicts every route already in the
+service (`/closet`, `/sessions`, `/shared-closets`, no prefix) -- caught while
+writing it, mounted at `/wallet`. And the plan asserted a 125-test baseline for
+`fastapi-service` when the real baseline with Elasticsearch unreachable is 124
+passed plus 1 skipped; the counts above use the observed numbers. Neither cost
+anything beyond a correction, but both were avoidable by reading rather than
+recalling.
+
+**What the requirements did not settle, and had to be decided here.** ADL-048
+says a new account "receives" a grant without naming a mechanism, and no
+server-side signup event exists to hang it on. Lazy issuance on first wallet
+touch was chosen and is recorded in the Decision Log. This is the decision most
+worth revisiting if the product later needs to know when an account was
+created, because the grant's timestamp records first use rather than signup.
+
+**The MV-8 audit found the codebase already in good shape.** Exactly one of the
+three agent-dispatch sites can generate an image, so there was no free bypass
+to close -- only one to pin, which
+`tests/use_cases/test_no_free_generation_path.py` now does by parsing the
+source, so a fourth dispatch site fails the suite rather than passing quietly.
+
+**Not verified.** The manual end-to-end run against `make dev` in "Validation
+and Acceptance" has not been performed -- the local Docker stack was not
+started for this work, and the user is deliberately keeping servers down while
+mobile UI verification is pending. Everything above rests on unit and route
+tests, including a fake-transaction test of the Firestore adapter's transaction
+body rather than a real Firestore transaction. The first real exercise of
+`FirestoreWalletRepository` against an actual Firestore will be that manual
+run, and it is the one step most likely to surface something -- transaction
+retry behavior under contention is exactly what a fake cannot reproduce.
 
 
 ## Context and Orientation

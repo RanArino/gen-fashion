@@ -126,7 +126,7 @@ flowchart LR
 | **MS** | セッション意図セレクタ（クエリ時シグナル） | MR | ⬜ Planned |
 | **MT** | 自己発見ミラーリング（LLM 呼び出しゼロ） | MR | ⬜ Planned（**切り捨て線の下**） |
 | **MU** | アプリ内 事後フィードバック（3択） | — | ⬜ Planned（**MU-1…3 は NA の valence 軸供給源＝硬依存**、ADL-049。MU-4 の加点のみ切り捨て線の下） |
-| **MV** | コイン台帳 + debit ゲート + サインアップ付与（新 `domain/billing/`） | — | 🟨 WIP（`docs/plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md`、**現在の実装対象**。**debit 確定点 = `SelectCandidatesUseCase.execute`**、`ref_id = session_id`、ADK 起動失敗時は補償クレジット。ADL-041 改訂。新規アカウントに生成4回分を台帳経由で1回付与、ADL-048。**サーバー側にサインアップ契機が存在しない**ため、付与は初回ウォレット操作時の遅延発行（`ref_id = "signup:{user_id}"`、冪等性により再発行は no-op）。残高不足は **HTTP 402**（日次上限の 429 と伝送層で区別、req §5.1）。新規コレクション `wallets` / `wallets/{uid}/transactions`、新規 port `WalletRepositoryPort` + Firestore/in-memory アダプタ。外部サービス・デプロイ単位の追加なし） |
+| **MV** | コイン台帳 + debit ゲート + サインアップ付与（新 `domain/billing/`） | — | 🟩 Done 2026-08-11（`docs/plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md`。**ただし稼働スタックでの実行は未検証** — 単体/ルートテストのみ。Firestore トランザクションは fake で検証しており、実 Firestore での競合時リトライ挙動は未確認。**debit 確定点 = `SelectCandidatesUseCase.execute`**、`ref_id = session_id`、ADK 起動失敗時は補償クレジット。ADL-041 改訂。新規アカウントに生成4回分を台帳経由で1回付与、ADL-048。**サーバー側にサインアップ契機が存在しない**ため、付与は初回ウォレット操作時の遅延発行（`ref_id = "signup:{user_id}"`、冪等性により再発行は no-op）。残高不足は **HTTP 402**（日次上限の 429 と伝送層で区別、req §5.1）。新規コレクション `wallets` / `wallets/{uid}/transactions`、新規 port `WalletRepositoryPort` + Firestore/in-memory アダプタ。外部サービス・デプロイ単位の追加なし） |
 | **NE** | アカウント削除カスケード + 台帳匿名化 | — | ⬜ Planned（Firestore / R2 / Elasticsearch を跨ぐ削除。`CoinTransaction` のみ `user_id` を非連結サロゲートに置換して保持、ADL-050。**ストア審査ブロッカー**） |
 | **MW** | RevenueCat IAP + 署名検証 webhook | MV, MX, MY-0 | ⬜ Planned（クライアント SDK の申告は付与根拠にしない、ADL-042。**初回提出に同梱**＝消費型 IAP は初回バイナリと同時審査が必要、ADL-051） |
 | **MX** | モバイル基盤（Android/iOS） | — | 🟨 WIP（`docs/plans/20260808-mx-mobile-platform-bootstrap.md`。**Milestone A 完了 2026-08-11** — `flutter-web-app/` に `android/`・`ios/` を追加済み、ADL-044 どおり新パッケージは作らず既存パッケージに同居。`lib/` は無変更、`flutter test` 75件パス。残り: MX-2 の Firebase コンソール登録（開発者の手作業）、Milestone B（実機検証、Android SDK と完全な Xcode の整備待ち）。**Milestone A の成果物はネイティブビルド未実行のため未検証**であり、MX-5 はその初回実行を兼ねる） |
@@ -167,7 +167,7 @@ flowchart TB
       r_session["/sessions/* (create/list/source/select/stream)"]
       r_assist["/sessions/{id}/assist (MK)"]
       r_shared["/shared-closets/* gallery reads"]
-      r_wallet["/api/wallet (MV-C・計画中)"]
+      r_wallet["/wallet (MV) 🟩"]
     end
     subgraph adk["adk-agent-service (Python ADK・ADL-022) — FastAPI wrapper + ADK app"]
       orch["StylingOrchestratorAgent + sub-agents (M4)"]
@@ -475,7 +475,7 @@ flowchart LR
   classDef stub fill:#ffe0b2,stroke:#e65100,color:#bf360c,stroke-dasharray:5 3;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class M0,M2,M3,M4,M5,MK done; class M1,ME,MD,MR,MX,MV wip;
+  class M0,M2,M3,M4,M5,MK,MV done; class M1,ME,MD,MR,MX wip;
   class MS,MU,MW,MY,MY0,NA,NE todo;
   class MT,MZ,NB,NC,ND cut;
 ```
