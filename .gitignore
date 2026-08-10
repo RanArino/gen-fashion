@@ -81,6 +81,13 @@ docs/local/
 # demo defaults and production Firebase values from --dart-define instead.
 flutter-web-app/lib/firebase_options.dart
 
+# Native Firebase config (MX-2). Unlike the web build, the Android and iOS
+# Firebase SDKs read these files at native build time and cannot be fed by
+# --dart-define, so they must exist locally. Obtain them per
+# docs/runbooks/my0-external-account-provisioning.md rather than committing them.
+flutter-web-app/android/app/google-services.json
+flutter-web-app/ios/Runner/GoogleService-Info.plist
+
 # scripts
 scripts/seed_shared_closet/.dataset_cache/
 scripts/seed_shared_closet/.venv/
