@@ -32,8 +32,57 @@ Tracker: `docs/feature-matrix-phase03.md` rows **MX-1 … MX-6**.
 ## Progress
 
 
-- [ ] Milestone A — Platform scaffolding, native Firebase config, configurable
-      API base URL, web-parity build. Not started.
+- [x] Milestone A — Platform scaffolding, native Firebase config, configurable
+      API base URL, web-parity build. 2026-08-11, **with one row left open by
+      an external dependency (MX-2)**.
+
+      MX-1: `android/` and `ios/` generated. Three corrections were needed on
+      top of the generator's output. `--org com.genfashion` derives
+      `<org>.<pubspec name>`, producing `com.genfashion.gen_fashion_web` on
+      Android and `com.genfashion.genFashionWeb` on iOS — **not matching each
+      other, and neither matching the `com.genfashion.app` in this plan's own
+      Decision Log**. The step as written in Concrete Steps was wrong about
+      this; both are now set to `com.genfashion.app` and `MainActivity.kt`
+      moved to the matching package directory. The generator also wrote a
+      default `test/widget_test.dart` asserting a counter app that does not
+      exist here (removed — it would have broken the suite) and bumped
+      `pubspec.lock` via an implicit `pub get` (reverted — scaffolding should
+      not smuggle in dependency upgrades). App display name set to
+      `gen-fashion` on both platforms, matching `web/manifest.json`.
+
+      MX-2: **half done, blocked on a console action.** The Google Services
+      Gradle plugin (4.5.0, version confirmed directly from
+      `dl.google.com/dl/android/maven2` rather than from a search result) is
+      declared in `settings.gradle.kts` and applied in `app/build.gradle.kts`.
+      Both native config files are gitignored, matching this repo's existing
+      stance on `firebase_options.dart`. What remains is registering an
+      Android and an iOS app as `com.genfashion.app` under the
+      `animation-agent` Firebase project and downloading the two files —
+      browser work no agent can do. Placement instructions, including the fact
+      that `GoogleService-Info.plist` must be added to the Runner target in
+      Xcode rather than merely copied into the directory, are in
+      `docs/runbooks/my0-external-account-provisioning.md` §6.5. Note the
+      plugin deliberately fails the Android build when `google-services.json`
+      is absent, so the first successful Android build is gated on this.
+
+      MX-3: `test/app_config_test.dart` added. Running it under `flutter test`
+      exercises the **Dart VM** target — the non-web compilation path Android
+      and iOS also use, which is the part MX-3 needed evidence for. Proven
+      non-vacuous: running with
+      `--dart-define=API_BASE_URL=http://localhost:8000` makes it fail on
+      `Expected: not 'http://localhost:8000'`, so the flag demonstrably
+      reaches `AppConfig`. Flutter's default `minSdk` is 24 here, above
+      FlutterFire's floor of 23, so no bump was needed.
+
+      MX-4: see the correction and the three-defect entry in Surprises &
+      Discoveries. The package-by-package audit the plan anticipated found
+      nothing; the real defects were native-manifest omissions.
+
+      Verification for A: `flutter analyze` clean, `flutter test` 75 passed
+      (up from a 67 baseline), `plutil -lint` on `Info.plist` OK, and `lib/`
+      untouched by MX-1 as required. **No native build has been run**, so
+      MX-2's Gradle wiring and all three MX-4 fixes are asserted from platform
+      contracts, not observed.
 - [ ] Milestone B — Device verification and parity fixes (physical Android
       device + iOS device or simulator). Not started; blocked on local
       toolchain gaps recorded below until resolved.

@@ -129,7 +129,7 @@ flowchart LR
 | **MV** | コイン台帳 + debit ゲート + サインアップ付与（新 `domain/billing/`） | — | ⬜ Planned（**debit 確定点 = `SelectCandidatesUseCase.execute`**、`ref_id = session_id`、ADK 起動失敗時は補償クレジット。ADL-041 改訂。新規アカウントに生成4回分を台帳経由で1回付与、ADL-048） |
 | **NE** | アカウント削除カスケード + 台帳匿名化 | — | ⬜ Planned（Firestore / R2 / Elasticsearch を跨ぐ削除。`CoinTransaction` のみ `user_id` を非連結サロゲートに置換して保持、ADL-050。**ストア審査ブロッカー**） |
 | **MW** | RevenueCat IAP + 署名検証 webhook | MV, MX, MY-0 | ⬜ Planned（クライアント SDK の申告は付与根拠にしない、ADL-042。**初回提出に同梱**＝消費型 IAP は初回バイナリと同時審査が必要、ADL-051） |
-| **MX** | モバイル基盤（Android/iOS） | — | 🟨 WIP（ExecPlan 起票済み、`docs/plans/20260808-mx-mobile-platform-bootstrap.md`。**最長の実作業・依存なし**。`flutter-web-app/` に `android/`・`ios/` を追加。現状 `web/` のみ存在。ADL-044。**ローカル環境の制約を明記**: このマシンには Android SDK も完全な Xcode も未導入のため、Milestone A（足場・Firebase config・依存監査）は着手可能だが Milestone B（実機/シミュレータでの検証）はツールチェイン整備待ち） |
+| **MX** | モバイル基盤（Android/iOS） | — | 🟨 WIP（`docs/plans/20260808-mx-mobile-platform-bootstrap.md`。**Milestone A 完了 2026-08-11** — `flutter-web-app/` に `android/`・`ios/` を追加済み、ADL-044 どおり新パッケージは作らず既存パッケージに同居。`lib/` は無変更、`flutter test` 75件パス。残り: MX-2 の Firebase コンソール登録（開発者の手作業）、Milestone B（実機検証、Android SDK と完全な Xcode の整備待ち）。**Milestone A の成果物はネイティブビルド未実行のため未検証**であり、MX-5 はその初回実行を兼ねる） |
 | **MY** | ストア提出準備・内部配信 | MX, MY-0, NE | ⬜ Planned（審査待ち時間は工数で短縮できない。MY-2 の開示には**削除後の台帳匿名保持**も含める、ADL-050） |
 | **MZ** | eBay アダプタ + `search_ebay`（共有 `ProductResult` 形状） | — | ⬜ Planned（**切り捨て線の下**。実装前に画質スパイク。使えなければ「検証の結果 非採用」で閉じる。port 抽出はまだしない、ADL-043） |
 | **NA** | マンスリー誌・無料4スタイル合成（**生成モデル呼び出しゼロ**） | MR, **MU-1…3** | ⬜ Planned（既存 `final_result` 画像のサーバー側合成。既存 `image_generation.generate` は collage 禁止プロンプトのため流用不可、ADL-045。**感情軸 = intent の静的 arousal × フィードバック valence**、ADL-049） |
