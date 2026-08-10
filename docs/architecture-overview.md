@@ -129,7 +129,7 @@ flowchart LR
 | **MV** | コイン台帳 + debit ゲート + サインアップ付与（新 `domain/billing/`） | — | ⬜ Planned（**debit 確定点 = `SelectCandidatesUseCase.execute`**、`ref_id = session_id`、ADK 起動失敗時は補償クレジット。ADL-041 改訂。新規アカウントに生成4回分を台帳経由で1回付与、ADL-048） |
 | **NE** | アカウント削除カスケード + 台帳匿名化 | — | ⬜ Planned（Firestore / R2 / Elasticsearch を跨ぐ削除。`CoinTransaction` のみ `user_id` を非連結サロゲートに置換して保持、ADL-050。**ストア審査ブロッカー**） |
 | **MW** | RevenueCat IAP + 署名検証 webhook | MV, MX, MY-0 | ⬜ Planned（クライアント SDK の申告は付与根拠にしない、ADL-042。**初回提出に同梱**＝消費型 IAP は初回バイナリと同時審査が必要、ADL-051） |
-| **MX** | モバイル基盤（Android/iOS） | — | ⬜ Planned（**最長の実作業・依存なし**。`flutter-web-app/` に `android/`・`ios/` を追加。現状 `web/` のみ存在。ADL-044） |
+| **MX** | モバイル基盤（Android/iOS） | — | 🟨 WIP（ExecPlan 起票済み、`docs/plans/20260808-mx-mobile-platform-bootstrap.md`。**最長の実作業・依存なし**。`flutter-web-app/` に `android/`・`ios/` を追加。現状 `web/` のみ存在。ADL-044。**ローカル環境の制約を明記**: このマシンには Android SDK も完全な Xcode も未導入のため、Milestone A（足場・Firebase config・依存監査）は着手可能だが Milestone B（実機/シミュレータでの検証）はツールチェイン整備待ち） |
 | **MY** | ストア提出準備・内部配信 | MX, MY-0, NE | ⬜ Planned（審査待ち時間は工数で短縮できない。MY-2 の開示には**削除後の台帳匿名保持**も含める、ADL-050） |
 | **MZ** | eBay アダプタ + `search_ebay`（共有 `ProductResult` 形状） | — | ⬜ Planned（**切り捨て線の下**。実装前に画質スパイク。使えなければ「検証の結果 非採用」で閉じる。port 抽出はまだしない、ADL-043） |
 | **NA** | マンスリー誌・無料4スタイル合成（**生成モデル呼び出しゼロ**） | MR, **MU-1…3** | ⬜ Planned（既存 `final_result` 画像のサーバー側合成。既存 `image_generation.generate` は collage 禁止プロンプトのため流用不可、ADL-045。**感情軸 = intent の静的 arousal × フィードバック valence**、ADL-049） |
@@ -474,14 +474,14 @@ flowchart LR
   classDef stub fill:#ffe0b2,stroke:#e65100,color:#bf360c,stroke-dasharray:5 3;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class M0,M2,M3,M4,M5,MK done; class M1,ME,MD,MR wip;
-  class MS,MU,MV,MW,MX,MY,MY0,NA,NE todo;
+  class M0,M2,M3,M4,M5,MK done; class M1,ME,MD,MR,MX wip;
+  class MS,MU,MV,MW,MY,MY0,NA,NE todo;
   class MT,MZ,NB,NC,ND cut;
 ```
 
 **次の一手:** ME-1…ME-7 と must-fix（ME-3/ME-6）は完了したため、**MD（`docs/plans/20260615-md-phase1a-production-deployment.md`）を再開する**。MK（Assisted Coordinate）は実装・ローカル検証済み（live Rakuten credentials のみ未検証）。履歴の weather / duplication 拡張は将来対応とする。
 
-**Phase 3 の着手順（2026-08-07 改訂・締切 2026-09-30）:** 着手順は `MY-0 → MR → MX → MV+MW → NE → MY →（初回提出）→ MS → NA`、切り捨ては `ND → MZ → NB → NC残り → MT → MU-4` の順に**下から**（req §0.4 / ADL-051）。**MY-0 を先頭に置くのは、それが作業ではなく待ち時間だから** — 開発者プログラム登録とストア側の課金アイテム承認は数日〜数週かかり、後者は MW-6（サンドボックス購入）の隠れた前提でもある。**MR を実装の先頭に置くのは**、差別化仮説が成立するかを最小コストで判定できるためで、**MR-6 の順位変化証明が通らなければ MS / MT / NA-2（感情軸レイアウト）は前提から作り直しになる**。**初回提出に MV + MW を同梱する**のは、消費型 IAP が初回バイナリと同時審査を要するためで、後追いにすると 7.5 週の中に審査が2回直列に入る。ExecPlan があるのは依然 **MR** のみ（`docs/plans/20260806-mr-intent-tag-capture-and-ranking.md`、"one ExecPlan at a time"）。上図の `MD --> MX` は実装依存ではなく、モバイルが本番 API を叩く運用上の前提を示す。
+**Phase 3 の着手順（2026-08-07 改訂・締切 2026-09-30）:** 着手順は `MY-0 → MR → MX → MV+MW → NE → MY →（初回提出）→ MS → NA`、切り捨ては `ND → MZ → NB → NC残り → MT → MU-4` の順に**下から**（req §0.4 / ADL-051）。**MY-0 を先頭に置くのは、それが作業ではなく待ち時間だから** — 開発者プログラム登録とストア側の課金アイテム承認は数日〜数週かかり、後者は MW-6（サンドボックス購入）の隠れた前提でもある。**MR を実装の先頭に置くのは**、差別化仮説が成立するかを最小コストで判定できるためで、**MR-6 の順位変化証明が通らなければ MS / MT / NA-2（感情軸レイアウト）は前提から作り直しになる**。**初回提出に MV + MW を同梱する**のは、消費型 IAP が初回バイナリと同時審査を要するためで、後追いにすると 7.5 週の中に審査が2回直列に入る。ExecPlan があるのは **MR**（`docs/plans/20260806-mr-intent-tag-capture-and-ranking.md`、Milestone A/B/C 完了、MR-3 のみ残）と **MX**（`docs/plans/20260808-mx-mobile-platform-bootstrap.md`、着手前）の2件。MR-3 は API 側検証済み・UI 側は未ブラウザ検証という製品判断待ちの残課題であり、実装を伴わない検証待ちのため、MX の着手はこれをブロックしない。上図の `MD --> MX` は実装依存ではなく、モバイルが本番 API を叩く運用上の前提を示す。
 
 ---
 

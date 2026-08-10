@@ -38,7 +38,7 @@ in a coherent state. **Priority** is the fixed work order from `req-phase03.md`
 |---|---|---|---|---|---|
 | 1 | **MY-0** | External account provisioning (part of MY) | — | 0 (no code) | ❌ Not yet implemented |
 | 2 | **MR** | Intent Tag Vocabulary, Capture & Ranking Read Path | — | 1 | 🟡 In progress (6 of 7 rows ✅; MR-3's browser-level UI verification remains open) |
-| 3 | **MX** | Mobile Platform Bootstrap (Android/iOS) | — | 1–2 (bootstrap, then device parity fixes) | ❌ Not yet implemented |
+| 3 | **MX** | Mobile Platform Bootstrap (Android/iOS) | — | 1–2 (bootstrap, then device parity fixes) | 🟡 In progress |
 | 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1–2 (domain+ledger, then gate wiring) | ❌ Not yet implemented |
 | 4 | **MW** | RevenueCat IAP & Server-Verified Grant Webhook | MV, MX, MY-0 | 1–2 (webhook+ledger, then client paywall) | ❌ Not yet implemented |
 | 5 | **NE** | Account Deletion & Data Retention | — | 1 | ❌ Not yet implemented |
@@ -97,8 +97,8 @@ flowchart LR
   classDef wip fill:#fff3cd,stroke:#f9a825,color:#795548;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class MR wip;
-  class MS,MU,MV,MW,MX,MY,MY0,NA,NE todo;
+  class MR,MX wip;
+  class MS,MU,MV,MW,MY,MY0,NA,NE todo;
   class MT,MU4,MZ,NB,NC,ND cut;
 ```
 
@@ -239,14 +239,16 @@ cut line.
 
 > **Naming note:** the package directory stays `flutter-web-app/` even though it will no longer be web-only. Renaming it touches CI, Dockerfiles, deploy scripts, and every doc path, and would be indistinguishable from real work in the diff (ADL-044).
 
+> **ExecPlan (2026-08-08):** [20260808-mx-mobile-platform-bootstrap.md](plans/20260808-mx-mobile-platform-bootstrap.md). Milestone A (MX-1…MX-4: scaffolding, native Firebase config, per-build API base URL, dependency audit) and Milestone B (MX-5…MX-6: device walkthrough, parity fixes) both not started. The plan records a local-environment blocker up front: this machine currently has no usable Android SDK and an incomplete Xcode install, so Milestone A's scaffolding can proceed but Milestone B's device builds cannot start until that toolchain gap is closed.
+
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| MX-1 | `android/` + `ios/` platform targets | ❌ Not yet implemented | Added to the existing `flutter-web-app/` package — one codebase, one widget tree, one API client for web and mobile. | §7.1, ADL-044 |
-| MX-2 | Native Firebase Auth config | ❌ Not yet implemented | `google-services.json` / `GoogleService-Info.plist` from the existing Firebase project; sign-in works natively on both platforms. | §7.1 |
-| MX-3 | Per-build API base URL | ❌ Not yet implemented | A device build targets local or production without code changes. | §7.1 |
-| MX-4 | Dependency compatibility audit | ❌ Not yet implemented | Every existing dependency checked for mobile support; web-only usages replaced or guarded. | §7.1 |
-| MX-5 | Device parity of existing flows | ❌ Not yet implemented | **Behavioral acceptance:** sign-in, closet upload, a Coordinate session through the selection gate to a generated image, and History all run on a physical Android device and an iOS device or simulator. | §7.1 |
-| MX-6 | Responsive/touch fixes surfaced by device use | ❌ Not yet implemented | Layout and touch-target corrections found on real screens. Likely a second ExecPlan once MX-5 reveals the actual list. | §7.1 |
+| MX-1 | `android/` + `ios/` platform targets | 🟡 In progress (not started) | Added to the existing `flutter-web-app/` package — one codebase, one widget tree, one API client for web and mobile. Neither directory exists yet; the single `flutter create --platforms=android,ios --org com.genfashion .` invocation that produces them is specified in the ExecPlan's Concrete Steps and needs no host toolchain to run. | §7.1, ADL-044 |
+| MX-2 | Native Firebase Auth config | 🟡 In progress | `google-services.json` / `GoogleService-Info.plist` from the existing Firebase project; sign-in works natively on both platforms. Neither file exists yet; requires registering an Android app and an iOS app against the `animation-agent` Firebase project. | §7.1 |
+| MX-3 | Per-build API base URL | 🟡 In progress | A device build targets local or production without code changes. `flutter-web-app/lib/config.dart` already sources the API base URL and all Firebase options from `--dart-define` flags, platform-agnostically; this row is verification that Android/iOS builds resolve the same flags, not new code. | §7.1 |
+| MX-4 | Dependency compatibility audit | 🟡 In progress | Every existing dependency checked for mobile support; web-only usages replaced or guarded. One web-only usage already found and already guarded: `lib/api/api_client.dart`'s SSE client conditionally imports `fetch_client` only `if (dart.library.html)`, falling back to plain `http.Client()` elsewhere. | §7.1 |
+| MX-5 | Device parity of existing flows | 🟡 In progress (blocked on host toolchain) | **Behavioral acceptance:** sign-in, closet upload, a Coordinate session through the selection gate to a generated image, and History all run on a physical Android device and an iOS device or simulator. **No work has started and none can:** `flutter doctor` on the build machine reports no Android SDK located and an incomplete Xcode (CocoaPods also missing). This is host setup, not engineering work. | §7.1 |
+| MX-6 | Responsive/touch fixes surfaced by device use | 🟡 In progress (blocked on MX-5) | Layout and touch-target corrections found on real screens. **No work has started**; the actual list of fixes is unknown until MX-5 runs. Likely a second ExecPlan once MX-5 reveals it. | §7.1 |
 
 **Exit criteria:** The existing feature set runs end to end on a physical Android device and an iOS device or simulator from the same codebase that still builds and serves web.
 
@@ -258,7 +260,7 @@ cut line.
 
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| MY-0 | External account provisioning (**priority 1, day one**) | ❌ Not yet implemented | Apple Developer Program enrolment, Google Play Console registration, RevenueCat project, and registration + approval of the consumable coin-pack products in both stores. **No code.** Approval waits run days to weeks and no engineering effort shortens them, so the start date is the entire cost. This is also a hidden precondition of **MW-6** — a sandbox purchase cannot be tested until the store-side products exist — and of ADL-051's single-submission strategy. | §7.2 |
+| MY-0 | External account provisioning (**priority 1, day one**) | ❌ Not yet implemented | Apple Developer Program enrolment, Google Play Console registration, RevenueCat project, and registration + approval of the consumable coin-pack products in both stores. **No code, and no part of it an agent can perform** — the step-by-step operator checklist is [my0-external-account-provisioning.md](runbooks/my0-external-account-provisioning.md). Approval waits run days to weeks and no engineering effort shortens them, so the start date is the entire cost. This is also a hidden precondition of **MW-6** — a sandbox purchase cannot be tested until the store-side products exist — and of ADL-051's single-submission strategy. **Newly surfaced (2026-08-10): Play requires 12 testers × 14 consecutive days of closed testing before a personal-account app may be released to production** (internal-track distribution, which is what MY-4 actually asks for, is exempt) — see the runbook §3/§4 for the scope question this raises and the backwards schedule. | §7.2 |
 | MY-1 | Icons, launch screens, identifiers, versioning | ❌ Not yet implemented | App icons, launch screens, bundle identifiers, version/build numbering for both platforms. | §7.2 |
 | MY-2 | Privacy manifest + data-collection disclosures | ❌ Not yet implemented | iOS privacy manifest and store data-collection disclosures **accurately stating affective data collection** (MR, MU) and its use, **plus the anonymized retention of coin-ledger rows after account deletion** (ADL-050). Inaccurate disclosure here is a rejection risk and a trust failure. | §7.2, §9.4, ADL-050 |
 | MY-3 | Signing + release build pipeline | ❌ Not yet implemented | Release signing configured for both platforms; a release build is reproducible from a documented command. | §7.2 |
@@ -383,8 +385,8 @@ cut line.
 | Status | Rows |
 |---|---|
 | ✅ Implemented | 6 (MR-1, MR-2, MR-4, MR-5, MR-6, MR-7) |
-| 🟡 In progress | 1 (MR-3) |
-| ❌ Not yet implemented | 75 |
+| 🟡 In progress | 7 (MR-3, MX-1…MX-6) |
+| ❌ Not yet implemented | 69 |
 
 **Total:** 82 rows across 14 milestones. Of these, **58 are above the cut line**
 (MY-0, MR, MX, MV, MW, NE, MY-1…4, MS, MU-1…3/5, NA, NC-2/3/4) and **24 below**
