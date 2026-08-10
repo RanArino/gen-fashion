@@ -146,6 +146,30 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @coinBalanceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins remaining: {count}'**
+  String coinBalanceTooltip(int count);
+
+  /// No description provided for @coinBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins'**
+  String get coinBalanceLabel;
+
+  /// No description provided for @outOfCoinsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of coins'**
+  String get outOfCoinsTitle;
+
+  /// No description provided for @outOfCoinsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating a coordinate costs 1 coin and your balance is 0. Coin purchases are not available yet, so no new coordinate can be generated for now. Your closet and past coordinates are unaffected.'**
+  String get outOfCoinsBody;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:

@@ -33,6 +33,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String coinBalanceTooltip(int count) {
+    return 'Coins remaining: $count';
+  }
+
+  @override
+  String get coinBalanceLabel => 'Coins';
+
+  @override
+  String get outOfCoinsTitle => 'Out of coins';
+
+  @override
+  String get outOfCoinsBody =>
+      'Generating a coordinate costs 1 coin and your balance is 0. Coin purchases are not available yet, so no new coordinate can be generated for now. Your closet and past coordinates are unaffected.';
+
+  @override
   String get language => 'Language';
 
   @override

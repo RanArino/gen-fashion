@@ -8,6 +8,13 @@
   "appHelpTooltip": "このアプリの使い方",
   "appHelpTitle": "このアプリの使い方",
   "signOut": "サインアウト",
+  "coinBalanceTooltip": "残りコイン: {count}",
+  "@coinBalanceTooltip": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "coinBalanceLabel": "コイン",
+  "outOfCoinsTitle": "コインが不足しています",
+  "outOfCoinsBody": "コーデ生成には1コイン必要ですが、残高が0です。コインの購入機能はまだ提供していないため、現在は新しいコーデを生成できません。クローゼットと過去のコーデには影響ありません。",
   "language": "言語",
   "languageJapanese": "日本語",
   "languageEnglish": "English",

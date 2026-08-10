@@ -12,6 +12,7 @@ from app.adapters import (
     FirestoreWalletRepository,
 )
 from app.config import get_settings
+from app.use_cases.billing.get_wallet_balance import GetWalletBalanceUseCase
 from app.ports import (
     ClosetRepositoryPort,
     StylingRepositoryPort,
@@ -159,6 +160,10 @@ def get_select_candidates_use_case() -> SelectCandidatesUseCase:
     return SelectCandidatesUseCase(
         get_styling_repository(), get_agent_run(), get_wallet_repository(), get_settings()
     )
+
+
+def get_wallet_balance_use_case() -> GetWalletBalanceUseCase:
+    return GetWalletBalanceUseCase(get_wallet_repository(), get_settings())
 
 
 def get_shared_closet_gallery_use_case() -> SharedClosetGalleryUseCase:

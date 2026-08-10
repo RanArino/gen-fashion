@@ -33,6 +33,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signOut => 'サインアウト';
 
   @override
+  String coinBalanceTooltip(int count) {
+    return '残りコイン: $count';
+  }
+
+  @override
+  String get coinBalanceLabel => 'コイン';
+
+  @override
+  String get outOfCoinsTitle => 'コインが不足しています';
+
+  @override
+  String get outOfCoinsBody =>
+      'コーデ生成には1コイン必要ですが、残高が0です。コインの購入機能はまだ提供していないため、現在は新しいコーデを生成できません。クローゼットと過去のコーデには影響ありません。';
+
+  @override
   String get language => '言語';
 
   @override

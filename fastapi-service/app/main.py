@@ -4,7 +4,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.adapters import ElasticsearchEmbeddingRepository
 from app.config import get_settings
-from app.handlers import health, closet_routes, internal_routes, session_routes, shared_closet_routes
+from app.handlers import (
+    health,
+    closet_routes,
+    internal_routes,
+    session_routes,
+    shared_closet_routes,
+    wallet_routes,
+)
 
 
 app = FastAPI(title="gen-fashion FastAPI Service", version="0.1.0")
@@ -25,6 +32,7 @@ app.include_router(closet_routes.router, prefix="/closet", tags=["closet"])
 app.include_router(internal_routes.router, tags=["internal"])
 app.include_router(session_routes.router, prefix="/sessions", tags=["sessions"])
 app.include_router(shared_closet_routes.router, prefix="/shared-closets", tags=["shared-closets"])
+app.include_router(wallet_routes.router, prefix="/wallet", tags=["wallet"])
 
 
 @app.on_event("startup")

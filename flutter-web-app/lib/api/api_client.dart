@@ -14,6 +14,17 @@ class ClosetFullException implements Exception {
   String toString() => 'Closet is full (20 items).';
 }
 
+/// The wallet has too few coins for the requested action (MV-3).
+///
+/// Distinct from the daily generation cap, which the backend keeps at `429`.
+/// Buying coins resolves this refusal and does nothing for that one, so they
+/// must not be collapsed into one message.
+class InsufficientCoinsException implements Exception {
+  const InsufficientCoinsException();
+  @override
+  String toString() => 'Insufficient coin balance.';
+}
+
 class ApiException implements Exception {
   ApiException(this.statusCode, this.body);
   final int statusCode;
@@ -94,6 +105,20 @@ class ApiClient {
     }
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     return body['upload_url'] as String;
+  }
+
+  /// `GET /wallet` — the user's coin balance (MV-7).
+  ///
+  /// A brand-new account gets its signup grant issued by this read, so the
+  /// first value seen is the grant, not `0`.
+  Future<int> getWalletBalance() async {
+    final uri = Uri.parse('$_baseUrl/wallet');
+    final res = await _http.get(uri, headers: await _authHeaders());
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, res.body);
+    }
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return (body['balance'] as num).toInt();
   }
 
   /// `GET /closet/items/{id}/download-url` — 1h signed GET URL for thumbnails.
@@ -249,6 +274,9 @@ class ApiClient {
       headers: await _jsonHeaders(),
       body: jsonEncode({'selectedItemIds': selectedItemIds}),
     );
+    if (res.statusCode == 402) {
+      throw const InsufficientCoinsException();
+    }
     if (res.statusCode != 200 && res.statusCode != 202) {
       throw ApiException(res.statusCode, res.body);
     }

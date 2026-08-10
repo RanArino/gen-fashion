@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../auth/auth_service.dart';
 import '../closet/closet_screen.dart';
 import '../closet/shared_closet_gallery.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen>
   late final Set<int> _visitedTabs = {_index};
   final AuthService _auth = AuthService();
   final _HistoryRefreshSignal _historyRefreshSignal = _HistoryRefreshSignal();
+  final _HistoryRefreshSignal _walletRefreshSignal = _HistoryRefreshSignal();
   bool _helpNudgeDismissed = false;
 
   late final AnimationController _nudgeController = AnimationController(
@@ -62,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     _nudgeController.dispose();
     _historyRefreshSignal.dispose();
+    _walletRefreshSignal.dispose();
     super.dispose();
   }
 
@@ -71,6 +74,9 @@ class _HomeScreenState extends State<HomeScreen>
   /// on tab switch.
   void _handleSessionTerminal(String sessionId, String status) {
     if (status == 'COMPLETED') _historyRefreshSignal.fire();
+    // Fires on ERROR too: a failed dispatch writes a compensating credit,
+    // so the balance moves in that case as well (MV-4).
+    _walletRefreshSignal.fire();
     if (!mounted || _index == 1) return; // already viewing Coordinate
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -113,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen>
       appBar: GlassAppBar(
         title: Text(l10n.appTitle),
         actions: [
+          _CoinBalanceChip(refreshOn: _walletRefreshSignal),
           _LanguageSwitcher(uid: widget.uid),
           _HelpIconButton(
             tooltip: l10n.appHelpTooltip,
@@ -266,6 +273,90 @@ class _LanguageSwitcher extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Coin balance in the app bar (MV-7).
+///
+/// Reads `GET /wallet`, which also issues the signup grant, so a brand-new
+/// user sees their four coins here rather than `0`. Refetches whenever
+/// [refreshOn] fires -- on every session reaching COMPLETED or ERROR, since
+/// a failed dispatch writes a compensating credit and moves the balance too.
+///
+/// Renders nothing while loading or on failure: a wrong number is worse than
+/// no number for something the user reads as their account balance, and the
+/// balance is not required to operate any screen.
+class _CoinBalanceChip extends StatefulWidget {
+  const _CoinBalanceChip({required this.refreshOn});
+
+  final Listenable refreshOn;
+
+  @override
+  State<_CoinBalanceChip> createState() => _CoinBalanceChipState();
+}
+
+class _CoinBalanceChipState extends State<_CoinBalanceChip> {
+  late final ApiClient _api = ApiClient();
+  int? _balance;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.refreshOn.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.refreshOn.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final balance = await _api.getWalletBalance();
+      if (mounted) setState(() => _balance = balance);
+    } catch (_) {
+      if (mounted) setState(() => _balance = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final balance = _balance;
+    if (balance == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Tooltip(
+      message: l10n.coinBalanceTooltip(balance),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.monetization_on_outlined,
+              size: 20,
+              // Zero is the state the user needs to notice, since it is the
+              // one that stops them generating.
+              color: balance == 0
+                  ? theme.colorScheme.error
+                  : theme.appBarTheme.foregroundColor,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '$balance',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: balance == 0
+                    ? theme.colorScheme.error
+                    : theme.appBarTheme.foregroundColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -8,6 +8,13 @@
   "appHelpTooltip": "How this app works",
   "appHelpTitle": "How this app works",
   "signOut": "Sign out",
+  "coinBalanceTooltip": "Coins remaining: {count}",
+  "@coinBalanceTooltip": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "coinBalanceLabel": "Coins",
+  "outOfCoinsTitle": "Out of coins",
+  "outOfCoinsBody": "Generating a coordinate costs 1 coin and your balance is 0. Coin purchases are not available yet, so no new coordinate can be generated for now. Your closet and past coordinates are unaffected.",
   "language": "Language",
   "languageJapanese": "Japanese",
   "languageEnglish": "English",

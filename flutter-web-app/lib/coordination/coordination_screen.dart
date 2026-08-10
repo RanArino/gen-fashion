@@ -1941,6 +1941,17 @@ class CandidatePanel extends StatelessWidget {
 }
 
 String userFacingErrorMessage(Object error, String languageCode) {
+  if (error is InsufficientCoinsException) {
+    // MV-3. Deliberately different text from the daily cap, which the backend
+    // returns as 429 and which no purchase would resolve. Says plainly that
+    // buying is not available yet rather than dangling an action that does not
+    // exist until MW ships.
+    return languageCode == 'ja'
+        ? 'コインが不足しています。コーデ生成には1コイン必要ですが、残高が0です。'
+            'コインの購入機能はまだ提供していないため、現在は新しいコーデを生成できません。'
+        : 'You are out of coins. Generating a coordinate costs 1 coin and your '
+            'balance is 0. Coin purchases are not available yet.';
+  }
   final message = error is ApiException ? error.message : '$error';
   if (message.contains('Cannot select candidates from')) {
     return languageCode == 'ja'
