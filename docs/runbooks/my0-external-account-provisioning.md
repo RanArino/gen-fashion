@@ -203,6 +203,48 @@ ADL-051 により初回バイナリに同梱が必須）を8月中に終える�
 
 ---
 
+## 6.5 ダウンロードした Firebase 設定ファイルの置き場所（MX-2）
+
+§5 の RevenueCat とは別に、**Firebase コンソール**（`animation-agent` プロジェクト）で
+Android アプリと iOS アプリを登録し、設定ファイルを2つダウンロードする必要がある。
+これは MX-2 の残り半分で、コンソール操作なので開発者本人にしかできない。
+
+登録に使う識別子は**両プラットフォームとも `com.genfashion.app`**。
+これは既にコード側に反映済み（`android/app/build.gradle.kts` の `applicationId` と
+`ios/Runner.xcodeproj` の `PRODUCT_BUNDLE_IDENTIFIER`）なので、**コンソール側で
+違う値を入力すると Firebase 接続が黙って失敗する**。
+
+### Android
+
+ダウンロードした `google-services.json` を次の場所に置くだけでよい:
+
+    flutter-web-app/android/app/google-services.json
+
+Gradle 側の配線（`com.google.gms.google-services` プラグイン 4.5.0）は実装済み。
+**注意: このプラグインはファイルが存在しないと Android ビルドを失敗させる。**
+これは意図した挙動で、Firebase 未設定のまま気づかずビルドが通る事故を防いでいる。
+
+### iOS
+
+`GoogleService-Info.plist` は**ファイルを置くだけでは効かない**。Xcode の
+プロジェクトに登録されている必要がある:
+
+1. `flutter-web-app/ios/Runner.xcworkspace` を Xcode で開く
+2. `Runner` グループにファイルをドラッグ＆ドロップ
+3. ダイアログで **"Copy items if needed" にチェック**、**Target に `Runner` を選択**
+4. 配置先が `flutter-web-app/ios/Runner/GoogleService-Info.plist` になっていることを確認
+
+この手順を Xcode の GUI 抜きで代行しなかったのは、`project.pbxproj` を手書きで
+編集する必要があり、ビルドで検証できない現状（Xcode 未整備）では壊れても
+気づけないため。Xcode が整った後に実施すること。
+
+### 両ファイルはコミットしない
+
+`.gitignore` に登録済み。web ビルドが Firebase 設定を `--dart-define` 経由で
+渡してリポジトリに入れていないのと同じ方針。
+
+---
+
 ## 7. 進捗の記録先
 
 このチェックリストは状態を持たない。実際の進捗（申請日・承認日・商品 ID）は
