@@ -24,6 +24,13 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Required by image_picker. lib/closet/upload_service.dart:23 calls
+	     pickImage(source: ImageSource.gallery); iOS terminates the app rather
+	     than returning an error when this key is absent. Only the photo library
+	     is declared - no camera or microphone source is used anywhere in lib/,
+	     and declaring unused permissions invites App Store review questions. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>gen-fashion needs access to your photo library so you can add photos of your own clothes to your closet.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required in the main manifest, not just debug/profile. `flutter create`
+         declares INTERNET only in src/debug and src/profile, for the Flutter
+         tool's own hot-reload channel. Every network path this app has - the
+         FastAPI service, Firebase Auth, Firestore, R2 image fetches, and
+         google_fonts' runtime font download - would fail in a release build
+         without it, and a debug-mode device walkthrough (MX-5) cannot catch
+         that, because debug builds merge the permission in. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="gen-fashion"
         android:name="${applicationName}"
@@ -40,6 +48,18 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Required by url_launcher on Android 11+ (API 30) package visibility.
+             Without it canLaunchUrl() returns false for https, and
+             lib/shared/help_dialog.dart:129 gates on exactly that before opening
+             the Kaggle dataset link - so the button would silently do nothing.
+             The Rakuten product links in closet_screen.dart and
+             coordination_screen.dart call launchUrl directly and would fail
+             loudly instead. All three are https only; no other scheme is
+             launched anywhere in lib/. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

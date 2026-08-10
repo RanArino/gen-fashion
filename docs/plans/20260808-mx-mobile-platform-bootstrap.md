@@ -108,6 +108,43 @@ Tracker: `docs/feature-matrix-phase03.md` rows **MX-1 … MX-6**.
   `uuid`, `google_fonts`, `http`, `cloud_firestore`, `firebase_auth`,
   `firebase_core`), all of which are maintained cross-platform packages with
   no web-specific usage found elsewhere in `lib/`.
+- **Correction (2026-08-11, during MX-4):** the entry above undercounts. There
+  are **two** conditionally-imported web-only spots, not one. The second is
+  `lib/e2e_probe_web.dart:4`, which imports `dart:html` directly and is
+  selected by `lib/coordination/coordination_screen.dart:12` via
+  `import '../e2e_probe_stub.dart' if (dart.library.html) '../e2e_probe_web.dart'`.
+  The conclusion is unchanged — both are guarded, so neither breaks a mobile
+  build — but "the one dependency that looked web-only" was wrong as written,
+  and a future reader auditing against that sentence would have stopped one
+  file short.
+- **Observation (MX-4): the real mobile risks were not in `pubspec.yaml` at
+  all.** Every package in the dependency list is cross-platform, so a
+  package-by-package audit finds nothing. The three defects found are all
+  native-manifest omissions in what `flutter create` generates — invisible to
+  `flutter analyze`, `flutter test`, and to a debug-mode device walkthrough:
+  1. `INTERNET` was declared only in `android/app/src/{debug,profile}/AndroidManifest.xml`,
+     never in `src/main`. **Every network path in the app fails in a release
+     build** — FastAPI, Firebase Auth, Firestore, R2 images, and
+     `google_fonts`' runtime font download. This is the dangerous one: MX-5's
+     device walkthrough runs debug builds, which merge the permission in, so
+     the walkthrough would have passed and the failure would have surfaced
+     first at store submission.
+  2. `NSPhotoLibraryUsageDescription` was absent from `ios/Runner/Info.plist`
+     while `lib/closet/upload_service.dart:23` calls
+     `pickImage(source: ImageSource.gallery)`. iOS **terminates the process**
+     rather than returning an error, so closet upload — a named §7.1
+     acceptance flow — would crash on first use.
+  3. No `<queries>` entry for `ACTION_VIEW` + `https`, required by
+     `url_launcher` under Android 11+ package visibility.
+     `lib/shared/help_dialog.dart:129` gates on `canLaunchUrl`, which returns
+     `false` without it, so the Kaggle link would **silently do nothing** —
+     the hardest of the three to notice in testing.
+
+  All three are fixed. None of the fixes is verifiable here: they are native
+  build and runtime behavior, and this machine has no Android SDK and an
+  incomplete Xcode. They are asserted from the platform contracts, not
+  observed, and MX-5 must confirm them — for (1), specifically with a
+  **release** build, since a debug build cannot reproduce it.
 
 
 ## Decision Log
