@@ -6,6 +6,18 @@
 
 ---
 
+## Where things stand (2026-08-11)
+
+| | |
+|---|---|
+| **Being implemented now** | **MV** — coin wallet, ledger, debit gate. [ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md), Milestone A next. Unblocked, backend + small Flutter surface. |
+| **Done** | **MR** (6/7 rows; MR-3's UI unverified at the click level). **MX Milestone A** (MX-1/3/4 — `android/` and `ios/` exist, no native build ever run). |
+| **Waiting on the developer, not on code** | **MY-0** — Apple/Google/RevenueCat account registration. Approval waits run days to weeks. **[Runbook](runbooks/my0-external-account-provisioning.md).** Also: Android SDK + Xcode install (blocks MX-5/6), and the Firebase console registration for MX-2. |
+| **Blocked by the above** | MW (needs MV + MX + MY-0), MY (needs MX + MY-0 + NE). |
+| **Schedule risk** | Play requires 12 testers × 14 consecutive days of closed testing before **production** release. Internal-track distribution — what MY-4 actually asks for — is exempt. Which one the deadline means is an open product decision; see the runbook §3–4. |
+
+---
+
 ## How to use this document
 
 `req-phase03.md` defines *what* to build; this file tracks *how far each piece is*.
@@ -39,7 +51,7 @@ in a coherent state. **Priority** is the fixed work order from `req-phase03.md`
 | 1 | **MY-0** | External account provisioning (part of MY) | — | 0 (no code) | ❌ Not yet implemented |
 | 2 | **MR** | Intent Tag Vocabulary, Capture & Ranking Read Path | — | 1 | 🟡 In progress (6 of 7 rows ✅; MR-3's browser-level UI verification remains open) |
 | 3 | **MX** | Mobile Platform Bootstrap (Android/iOS) | — | 1–2 (bootstrap, then device parity fixes) | 🟡 In progress (Milestone A done: MX-1/3/4 ✅; MX-2 blocked on Firebase console, MX-5/6 blocked on host toolchain) |
-| 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1–2 (domain+ledger, then gate wiring) | ❌ Not yet implemented |
+| 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1–2 (domain+ledger, then gate wiring) | 🟡 **In progress — active work** ([ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md)) |
 | 4 | **MW** | RevenueCat IAP & Server-Verified Grant Webhook | MV, MX, MY-0 | 1–2 (webhook+ledger, then client paywall) | ❌ Not yet implemented |
 | 5 | **NE** | Account Deletion & Data Retention | — | 1 | ❌ Not yet implemented |
 | 6 | **MY** | Store Readiness & Internal-Track Distribution | MX, MY-0, NE | 1 | ❌ Not yet implemented |
@@ -97,8 +109,8 @@ flowchart LR
   classDef wip fill:#fff3cd,stroke:#f9a825,color:#795548;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class MR,MX wip;
-  class MS,MU,MV,MW,MY,MY0,NA,NE todo;
+  class MR,MX,MV wip;
+  class MS,MU,MW,MY,MY0,NA,NE todo;
   class MT,MU4,MZ,NB,NC,ND cut;
 ```
 
@@ -194,17 +206,21 @@ cut line.
 
 > **The debit commit point changed on 2026-08-07.** ADL-041 originally anchored it to the `PROPOSING → GENERATING` transition, on the premise that the transition was an atomic server-side gate in `fastapi-service`. It is not: `GENERATING` is written by `adk-agent-service` (`styling_app/server.py:151`) guarded only by an in-process monotonic counter, and `fastapi-service` never transitions to it (`aggregates.py:123` leaves the state at `PROPOSING`). The commit point is now `SelectCandidatesUseCase.execute` — same service as the ledger, one failure branch to compensate in. See `req-phase03.md` §0.3.
 
+> **ExecPlan (2026-08-11):** [20260811-mv-coin-wallet-ledger-and-debit-gate.md](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md). Three milestones: **A** the `billing/` context in isolation (no caller, app behavior unchanged), **B** the debit gate + lazy signup grant + 402 mapping, **C** balance display and a distinguishable out-of-coins message in Flutter. No purchase button — there is nothing to buy until MW.
+>
+> Two things the plan settled that the requirements left open. **There is no server-side signup event** — auth is a per-request Firebase token check, there is no `users` collection and no user-create hook — so the ADL-048 grant is issued *lazily* on first wallet touch, keyed `signup:{user_id}`. That is safe only because the same idempotency MV-2 requires anyway makes re-issuing a no-op, and it covers pre-existing accounts for free. **Insufficient balance maps to HTTP 402**, keeping it distinguishable from the daily cap's existing 429 at the transport layer rather than by message text (§5.1).
+
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| MV-1 | `CoinWallet` + `CoinTransaction` ledger | ❌ Not yet implemented | New bounded context `fastapi-service/app/domain/billing/`. Balance is **derived from the append-only ledger**, not an independently-mutable number. | §5.1, ADL-041 |
-| MV-2 | Idempotent credit/debit | ❌ Not yet implemented | `credit(ref_id, …)` / `debit(ref_id, …)` / `balance()`. Replaying a `ref_id` is a no-op returning the original result. Concurrent debit test. | §5.1 |
-| MV-3 | Insufficient-balance error | ❌ Not yet implemented | Distinct domain error mapped to an HTTP status the client turns into a purchase prompt (mirroring the existing `DailyGenerationLimitExceeded` → 429 pattern). **Must be distinguishable from the daily cap refusal** — offering a purchase that does not resolve the refusal is worse than refusing plainly. | §5.1 |
-| MV-4 | Debit gate in `SelectCandidatesUseCase` | ❌ Not yet implemented | Debit commits inside `fastapi-service/app/use_cases/styling/select_candidates.py` — after the `PROPOSING` check, selection validation, and `enforce_daily_generation_limit`, immediately before `agent_run.start_session_run` — keyed `ref_id = session_id`. **The existing `except` branch that calls `session.mark_error()` also writes a compensating credit** keyed `"{session_id}:refund"`. Tests: a session that fails validation is never charged; a dispatch failure leaves a debit and its compensating credit and a net-zero balance change; a replayed request leaves exactly one debit. | §5.1, ADL-041 |
-| MV-5 | Cost tier table | ❌ Not yet implemented | One configuration table pricing actions by marginal cost class (generation ≫ analysis ≫ metadata). No literals scattered across call sites. | §5.1 |
-| MV-6 | Runaway/abuse cap committed | ❌ Not yet implemented | Commit `max_daily_generations_per_user = 5` (already changed in the working tree, uncommitted). **Re-framed:** this is not a free-tier cap — once generation is debited it applies to paid runs too. Its job is bounding a bug, an automation loop, or a stolen account, where the coins are genuinely present and a balance check catches nothing. Free-by-design paths (MT, NA) still need their own separate caps. | §5.1 |
-| MV-9 | One-time signup grant | ❌ Not yet implemented | New account receives a grant **sized at four generations**, written through the ledger as an ordinary credit keyed `ref_id = "signup:{user_id}"`. Four = the number of styles the free magazine composes from, so a fully-spent grant yields exactly one issue's material. Replaying the key credits nothing. **No recurring drip of any kind.** Without this row, a new user's first interaction is a paywall, contradicting §6.1's "paywall at the point of refusal". | §5.1, ADL-048 |
-| MV-7 | Cached balance as derived state | ❌ Not yet implemented | A display balance document maintained for reads, treated as derived; the ledger wins on any disagreement, with a test proving it. | §5.1, ADL-041 |
-| MV-8 | No free bypass path | ❌ Not yet implemented | Audit + test that every paid action routes through the debit gate — no remaining free generation or analysis entry point. **MV-9 is not an exception to this:** the signup grant is a ledger credit, so a granted generation is still debited and still auditable. What is prohibited is a code path that consumes without a ledger entry. | §5.1 |
+| MV-1 | `CoinWallet` + `CoinTransaction` ledger | 🟡 In progress | New bounded context `fastapi-service/app/domain/billing/`. Balance is **derived from the append-only ledger**, not an independently-mutable number. | §5.1, ADL-041 |
+| MV-2 | Idempotent credit/debit | 🟡 In progress | `credit(ref_id, …)` / `debit(ref_id, …)` / `balance()`. Replaying a `ref_id` is a no-op returning the original result. Concurrent debit test. | §5.1 |
+| MV-3 | Insufficient-balance error | 🟡 In progress | Distinct domain error mapped to an HTTP status the client turns into a purchase prompt (mirroring the existing `DailyGenerationLimitExceeded` → 429 pattern). **Must be distinguishable from the daily cap refusal** — offering a purchase that does not resolve the refusal is worse than refusing plainly. | §5.1 |
+| MV-4 | Debit gate in `SelectCandidatesUseCase` | 🟡 In progress | Debit commits inside `fastapi-service/app/use_cases/styling/select_candidates.py` — after the `PROPOSING` check, selection validation, and `enforce_daily_generation_limit`, immediately before `agent_run.start_session_run` — keyed `ref_id = session_id`. **The existing `except` branch that calls `session.mark_error()` also writes a compensating credit** keyed `"{session_id}:refund"`. Tests: a session that fails validation is never charged; a dispatch failure leaves a debit and its compensating credit and a net-zero balance change; a replayed request leaves exactly one debit. | §5.1, ADL-041 |
+| MV-5 | Cost tier table | 🟡 In progress | One configuration table pricing actions by marginal cost class (generation ≫ analysis ≫ metadata). No literals scattered across call sites. | §5.1 |
+| MV-6 | Runaway/abuse cap committed | 🟡 In progress | Commit `max_daily_generations_per_user = 5` (already changed in the working tree, uncommitted). **Re-framed:** this is not a free-tier cap — once generation is debited it applies to paid runs too. Its job is bounding a bug, an automation loop, or a stolen account, where the coins are genuinely present and a balance check catches nothing. Free-by-design paths (MT, NA) still need their own separate caps. | §5.1 |
+| MV-9 | One-time signup grant | 🟡 In progress | New account receives a grant **sized at four generations**, written through the ledger as an ordinary credit keyed `ref_id = "signup:{user_id}"`. Four = the number of styles the free magazine composes from, so a fully-spent grant yields exactly one issue's material. Replaying the key credits nothing. **No recurring drip of any kind.** Without this row, a new user's first interaction is a paywall, contradicting §6.1's "paywall at the point of refusal". | §5.1, ADL-048 |
+| MV-7 | Cached balance as derived state | 🟡 In progress | A display balance document maintained for reads, treated as derived; the ledger wins on any disagreement, with a test proving it. | §5.1, ADL-041 |
+| MV-8 | No free bypass path | 🟡 In progress | Audit + test that every paid action routes through the debit gate — no remaining free generation or analysis entry point. **MV-9 is not an exception to this:** the signup grant is a ledger credit, so a granted generation is still debited and still auditable. What is prohibited is a code path that consumes without a ledger entry. | §5.1 |
 
 **Exit criteria:** A new account starts with a four-generation grant; the wallet is debited exactly once per approved generation; a dispatch failure nets to zero through a compensating credit; a debit below zero is rejected with an error distinct from the daily cap; and the reported balance matches the ledger.
 
@@ -245,12 +261,12 @@ cut line.
 
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| MX-1 | `android/` + `ios/` platform targets | ✅ Implemented | Added to the existing `flutter-web-app/` package — one codebase, one widget tree, one API client for web and mobile. Generated 2026-08-11; `lib/` untouched, `flutter test` unchanged at the 67-test baseline. `--org` derives `<org>.<pubspec name>` and produced **different** identifiers per platform, neither matching the Decision Log; both corrected to `com.genfashion.app`. Generator's default counter-app test removed and its incidental `pubspec.lock` bump reverted. | §7.1, ADL-044 |
-| MX-2 | Native Firebase Auth config | 🟡 In progress (**blocked on your Firebase console action**) | `google-services.json` / `GoogleService-Info.plist` from the existing Firebase project; sign-in works natively on both platforms. **Engineering half done:** Google Services Gradle plugin 4.5.0 declared and applied, both files gitignored. **Remaining half is console work no agent can do:** register an Android app and an iOS app as `com.genfashion.app` under the `animation-agent` project, download both files, and place them per [the runbook §6.5](runbooks/my0-external-account-provisioning.md) — note the iOS file must be added to the Runner target in Xcode, not just copied in. The Gradle plugin deliberately fails the Android build while the file is absent, so the first Android build is gated on this. | §7.1 |
-| MX-3 | Per-build API base URL | ✅ Implemented | A device build targets local or production without code changes. `lib/config.dart` already sourced everything from `--dart-define`; this row was verification, not new code. `test/app_config_test.dart` pins it, and running under `flutter test` exercises the Dart VM target — the same non-web compilation path Android and iOS use. Proven non-vacuous by a negative control (forcing the default value through the flag makes the test fail). | §7.1 |
-| MX-4 | Dependency compatibility audit | ✅ Implemented | Every existing dependency checked for mobile support; web-only usages replaced or guarded. **The package audit found nothing** — all of `pubspec.yaml` is cross-platform and both `dart:library.html`-guarded spots (`api_client.dart`, `e2e_probe_web.dart`) already fall back correctly. **Three real defects were instead found in the generated native manifests**, none visible to analyze/test/debug-run: `INTERNET` missing from the main manifest (all networking fails in a **release** build), `NSPhotoLibraryUsageDescription` missing (iOS **terminates** the app on closet upload), and no `<queries>` entry for https (the Help dialog's link **silently no-ops** on Android 11+). All fixed, none verifiable without a device — MX-5 must confirm, using a release build for the first. | §7.1 |
-| MX-5 | Device parity of existing flows | 🟡 In progress (blocked on host toolchain) | **Behavioral acceptance:** sign-in, closet upload, a Coordinate session through the selection gate to a generated image, and History all run on a physical Android device and an iOS device or simulator. **No work has started and none can:** `flutter doctor` on the build machine reports no Android SDK located and an incomplete Xcode (CocoaPods also missing). This is host setup, not engineering work. | §7.1 |
-| MX-6 | Responsive/touch fixes surfaced by device use | 🟡 In progress (blocked on MX-5) | Layout and touch-target corrections found on real screens. **No work has started**; the actual list of fixes is unknown until MX-5 runs. Likely a second ExecPlan once MX-5 reveals it. | §7.1 |
+| MX-1 | `android/` + `ios/` platform targets | ✅ Implemented | Added to the existing `flutter-web-app/` package, per ADL-044. `lib/` untouched. Bundle ID forced to `com.genfashion.app` on both platforms — `flutter create --org` had produced two different wrong ones. | §7.1, ADL-044 |
+| MX-2 | Native Firebase Auth config | 🟡 **Blocked: needs your Firebase console action** | Gradle plugin wired and both config files gitignored. Remaining: register Android + iOS apps as `com.genfashion.app` under `animation-agent`, download and place the two files — [runbook §6.5](runbooks/my0-external-account-provisioning.md). Android builds fail by design until `google-services.json` exists. | §7.1 |
+| MX-3 | Per-build API base URL | ✅ Implemented | `lib/config.dart` already read everything from `--dart-define`, so this was verification, not new code. Pinned by `test/app_config_test.dart` on the Dart VM target (the same non-web path mobile uses). | §7.1 |
+| MX-4 | Dependency compatibility audit | ✅ Implemented | Packages were all fine. **Three defects found in the generated native manifests instead**, all fixed, none reproducible without a device: missing `INTERNET` (all networking fails in a **release** build), missing `NSPhotoLibraryUsageDescription` (iOS **kills the app** on closet upload), missing https `<queries>` (Help link **silently no-ops** on Android 11+). | §7.1 |
+| MX-5 | Device parity of existing flows | 🟡 **Blocked: needs Android SDK + Xcode** | Sign-in, closet upload, a Coordinate session through to a generated image, and History, on a physical Android device and an iOS device/simulator. Also the first-ever native build of everything Milestone A produced — **use a release build**, since a debug build cannot reproduce the `INTERNET` defect. | §7.1 |
+| MX-6 | Responsive/touch fixes surfaced by device use | 🟡 Blocked on MX-5 | Layout and touch-target fixes found on real screens. Scope unknown until MX-5 runs; likely its own ExecPlan. | §7.1 |
 
 **Exit criteria:** The existing feature set runs end to end on a physical Android device and an iOS device or simulator from the same codebase that still builds and serves web.
 
@@ -387,8 +403,8 @@ cut line.
 | Status | Rows |
 |---|---|
 | ✅ Implemented | 9 (MR-1, MR-2, MR-4, MR-5, MR-6, MR-7, MX-1, MX-3, MX-4) |
-| 🟡 In progress | 4 (MR-3, MX-2, MX-5, MX-6) |
-| ❌ Not yet implemented | 69 |
+| 🟡 In progress | 13 (MR-3, MX-2, MX-5, MX-6, MV-1…MV-9) |
+| ❌ Not yet implemented | 60 |
 
 **Total:** 82 rows across 14 milestones. Of these, **58 are above the cut line**
 (MY-0, MR, MX, MV, MW, NE, MY-1…4, MS, MU-1…3/5, NA, NC-2/3/4) and **24 below**
