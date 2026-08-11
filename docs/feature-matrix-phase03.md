@@ -10,11 +10,10 @@
 
 | | |
 |---|---|
-| **Nothing is being implemented right now** | Every unblocked milestone above the cut line is done. The next one, **MW**, needs MY-0 and MX — both waiting on the developer. |
+| **Being implemented now** | **NE** — account deletion. [ExecPlan](plans/20260811-ne-account-deletion-and-data-retention.md), Milestone A next. Priority 5, no dependencies, and a **store-review blocker**. |
 | **Done** | **MV** — all 9 rows ([ExecPlan](plans/20260811-mv-coin-wallet-ledger-and-debit-gate.md)); coins are charged, but **not verified against a running stack** — see the plan's Outcomes. **MR** (6/7 rows; MR-3's UI unverified at the click level). **MX Milestone A** (MX-1/3/4; no native build ever run). |
 | **Waiting on the developer, not on code** | **MY-0** — Apple/Google/RevenueCat account registration. Approval waits run days to weeks. **[Runbook](runbooks/my0-external-account-provisioning.md).** Also: Android SDK + Xcode install (blocks MX-5/6), and the Firebase console registration for MX-2. |
 | **Blocked by the above** | MW (needs MX + MY-0; MV is now satisfied), MY (needs MX + MY-0 + NE). |
-| **Next unblocked work if you want implementation to continue** | **NE** (account deletion, priority 5, no dependencies) is the only remaining milestone above the cut line that nothing external blocks. It is also a store-review blocker. |
 | **Schedule risk** | Play requires 12 testers × 14 consecutive days of closed testing before **production** release. Internal-track distribution — what MY-4 actually asks for — is exempt. Which one the deadline means is an open product decision; see the runbook §3–4. |
 
 ---
@@ -54,7 +53,7 @@ in a coherent state. **Priority** is the fixed work order from `req-phase03.md`
 | 3 | **MX** | Mobile Platform Bootstrap (Android/iOS) | — | 1–2 (bootstrap, then device parity fixes) | 🟡 In progress (Milestone A done: MX-1/3/4 ✅; MX-2 blocked on Firebase console, MX-5/6 blocked on host toolchain) |
 | 4 | **MV** | Coin Wallet, Ledger & Debit Gate | — | 1 (all three milestones in one plan) | ✅ Implemented (9/9 rows; not yet exercised against a running stack) |
 | 4 | **MW** | RevenueCat IAP & Server-Verified Grant Webhook | MV, MX, MY-0 | 1–2 (webhook+ledger, then client paywall) | ❌ Not yet implemented |
-| 5 | **NE** | Account Deletion & Data Retention | — | 1 | ❌ Not yet implemented |
+| 5 | **NE** | Account Deletion & Data Retention | — | 1 | 🟡 **In progress — active work** ([ExecPlan](plans/20260811-ne-account-deletion-and-data-retention.md)) |
 | 6 | **MY** | Store Readiness & Internal-Track Distribution | MX, MY-0, NE | 1 | ❌ Not yet implemented |
 | 7 | **MS** | Session-Level Intent Selector | MR | 1 | ❌ Not yet implemented |
 | 8 | **MU** (1–3, 5) | In-App Post-Hoc Feedback — capture only | — | 1 | ❌ Not yet implemented |
@@ -111,8 +110,8 @@ flowchart LR
   classDef done fill:#e8f5e9,stroke:#43a047,color:#1b5e20;
   classDef todo fill:#eceff1,stroke:#90a4ae,color:#455a64,stroke-dasharray:6 3;
   classDef cut fill:#fafafa,stroke:#bdbdbd,color:#9e9e9e,stroke-dasharray:2 4;
-  class MR,MX wip; class MV done;
-  class MS,MU,MW,MY,MY0,NA,NE todo;
+  class MR,MX,NE wip; class MV done;
+  class MS,MU,MW,MY,MY0,NA todo;
   class MT,MU4,MZ,NB,NC,ND cut;
 ```
 
@@ -296,15 +295,19 @@ cut line.
 
 > **Why this is its own milestone and not a row inside MY:** it is a cross-cutting implementation over Firestore, R2, and Elasticsearch touching every aggregate this phase adds — not the same kind of work as icons, signing, and distribution. Buried in MY it would be estimated as a checkbox and started last, which is exactly when the rows added by MR, MU, and MV are easiest to miss. It is also a store-review blocker with no engineering workaround.
 
-> **Current state:** the repository has item deletion (`closet_routes.py:76`) and session deletion (`session_routes.py:229`) and **no account deletion path at all**.
+> **Current state:** the repository has item deletion (`closet_routes.py:78`) and session deletion (`session_routes.py:229`) and **no account deletion path at all**.
+
+> **ExecPlan (2026-08-11):** [20260811-ne-account-deletion-and-data-retention.md](plans/20260811-ne-account-deletion-and-data-retention.md). Three milestones: **A** the NE-4 coverage guard plus the three port capabilities the cascade needs and does not have (delete-by-prefix on R2, delete-by-user on Elasticsearch, a new `AccountAuthPort`); **B** the cascade itself; **C** the route and the Flutter confirmation flow.
+>
+> **Four findings from reading the adapters that change how this must be written.** (1) `sessions` is a **top-level collection filtered by a `userId` field**, not nested under the user — only the closet is nested — so a recursive delete of `users/{uid}` silently misses every session, coordinate, and agent event. (2) Deleting a Firestore document does **not** delete its subcollections, so `sessions/{id}/agentEvents/*` survives as orphaned transcript data unless walked explicitly. (3) The ledger's **path itself identifies the user** (`wallets/{uid}/transactions/{ref_id}`), so ADL-050 cannot be satisfied by overwriting a field — rows must be copied to a surrogate-keyed location. (4) **Nothing in the repo deletes a Firebase Auth user**, so "cannot sign in afterwards" needs a new port.
 
 | ID | Feature | Status | Description | Req ref |
 |---|---|---|---|---|
-| NE-1 | In-app deletion entry point | ❌ Not yet implemented | Reachable without contacting support, with an explicit confirmation naming what is deleted. Both platforms and web. | §11.1 |
-| NE-2 | Server-side cascade | ❌ Not yet implemented | Firestore documents under the user, R2 images, Elasticsearch documents. A deletion that clears Firestore but leaves the ES document is a privacy failure that also breaks search. | §11.1 |
-| NE-3 | Idempotent + resumable | ❌ Not yet implemented | A partially failed deletion re-runs and converges. No half-deleted state that can still sign in. | §11.1 |
-| NE-4 | Coverage test over user-scoped stores | ❌ Not yet implemented | An automated test enumerates the user-scoped collections/indices and **fails when a new one is added without being handled**, so a later milestone cannot silently introduce an uncovered store. This is what makes the affective fields (`intentTags`, session intent/mood, feedback) covered by construction. | §11.1 |
-| NE-5 | Ledger anonymization | ❌ Not yet implemented | `CoinTransaction` rows retained with `user_id` replaced by an unlinkable surrogate, keeping amount, timestamp, reason, `ref_id` only. Excluded from the cascade by an **explicit rule**, not by omission. The append-only audit trail stays answerable ("was this user double-charged") while ceasing to be personal data. | §11.1, ADL-050 |
+| NE-1 | In-app deletion entry point | 🟡 In progress | Reachable without contacting support, with an explicit confirmation naming what is deleted. Both platforms and web. | §11.1 |
+| NE-2 | Server-side cascade | 🟡 In progress | Firestore documents under the user, R2 images, Elasticsearch documents. A deletion that clears Firestore but leaves the ES document is a privacy failure that also breaks search. | §11.1 |
+| NE-3 | Idempotent + resumable | 🟡 In progress | A partially failed deletion re-runs and converges. No half-deleted state that can still sign in. | §11.1 |
+| NE-4 | Coverage test over user-scoped stores | 🟡 In progress | An automated test enumerates the user-scoped collections/indices and **fails when a new one is added without being handled**, so a later milestone cannot silently introduce an uncovered store. This is what makes the affective fields (`intentTags`, session intent/mood, feedback) covered by construction. | §11.1 |
+| NE-5 | Ledger anonymization | 🟡 In progress | `CoinTransaction` rows retained with `user_id` replaced by an unlinkable surrogate, keeping amount, timestamp, reason, `ref_id` only. Excluded from the cascade by an **explicit rule**, not by omission. The append-only audit trail stays answerable ("was this user double-charged") while ceasing to be personal data. | §11.1, ADL-050 |
 
 **Exit criteria:** A user deletes their account in-app; no Firestore document, R2 object, or Elasticsearch document referencing them remains; the coin ledger still balances but contains no identifier; and the coverage test fails if a new user-scoped store is added without handling.
 
