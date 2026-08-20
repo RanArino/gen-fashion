@@ -9,7 +9,7 @@ Gen Fashion は、手持ち服の写真からデジタルクローゼットを�
 
 公開アプリ: https://gen-fashion-app.web.app
 
-![gen-fashion system architecture](docs/assets/system-architecture.svg)
+![gen-fashion system architecture](docs/assets/system-architecture-v2.svg)
 
 ## サービスの流れ
 
@@ -38,7 +38,7 @@ agent runtime、storage adapter、外部 service integration を分離し、そ�
 - `scripts/deploy/`: Cloud Run、Firebase Hosting、Firestore indexes、teardown の deployment helpers。
 
 詳細な構成は [docs/architecture-overview.md](docs/architecture-overview.md) にまとめています。README では、リポジトリに残している
-2 つの Draw.io export、[system-architecture.svg](docs/assets/system-architecture.svg) と
+Draw.io export、[system-architecture-v2.svg](docs/assets/system-architecture-v2.svg)（非推奨となった [system-architecture.svg](docs/assets/system-architecture.svg) を更新）と
 [agent-flow.svg](docs/assets/agent-flow.svg) を掲載しています。
 
 ### エージェントオーケストレーション

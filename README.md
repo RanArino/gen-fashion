@@ -10,7 +10,7 @@ from the user's wardrobe and searches Rakuten for complementary items.
 
 Live demo: https://gen-fashion-app.web.app
 
-![gen-fashion system architecture](docs/assets/system-architecture.svg)
+![gen-fashion system architecture](docs/assets/system-architecture-v2.svg)
 
 ## Product Flow
 
@@ -54,8 +54,8 @@ independently.
 
 The detailed architecture record is maintained in
 [docs/architecture-overview.md](docs/architecture-overview.md). The README uses
-the two Draw.io-exported SVG diagrams kept in this repository:
-[system-architecture.svg](docs/assets/system-architecture.svg) and
+the Draw.io-exported SVG diagrams kept in this repository:
+[system-architecture-v2.svg](docs/assets/system-architecture-v2.svg) (replacing the deprecated [system-architecture.svg](docs/assets/system-architecture.svg)) and
 [agent-flow.svg](docs/assets/agent-flow.svg).
 
 ### Agent Orchestration
